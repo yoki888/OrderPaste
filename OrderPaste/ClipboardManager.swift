@@ -64,25 +64,62 @@ class ClipboardManager {
     }
     
     private func showAlert(title: String, message: String) {
-        let alert = NSAlert()
-        alert.messageText = title
-        alert.informativeText = message
-        alert.alertStyle = .informational
+        // 1. 建立一個無邊框、清爽的面板
+        let panel = NSPanel(
+            contentRect: NSRect(x: 0, y: 0, width: 300, height: 120),
+            styleMask: [.borderless, .nonactivatingPanel],
+            backing: .buffered,
+            defer: false
+        )
+        panel.level = .floating
+        panel.backgroundColor = .clear // 重要：面板本身背景必須全透明
+        panel.isOpaque = false
+        panel.hasShadow = true
+        panel.isMovableByWindowBackground = true
         
-        // 強制將視窗置於最上層
+        // 2. 設定 contentView 圓角背景
+        if let contentView = panel.contentView {
+            contentView.wantsLayer = true
+            contentView.layer?.cornerRadius = 20.0
+            contentView.layer?.masksToBounds = true
+            contentView.layer?.backgroundColor = NSColor.windowBackgroundColor.withAlphaComponent(0.8).cgColor
+            
+            // 3. 加上 App 圖示
+            let iconView = NSImageView(frame: NSRect(x: 125, y: 70, width: 50, height: 50))
+            iconView.image = NSApp.applicationIconImage
+            contentView.addSubview(iconView)
+            
+            // 4. 加上標題
+            let titleLabel = NSTextField(labelWithString: title)
+            titleLabel.frame = NSRect(x: 20, y: 40, width: 260, height: 25)
+            titleLabel.alignment = .center
+            titleLabel.font = NSFont.boldSystemFont(ofSize: 15)
+            titleLabel.backgroundColor = .clear
+            titleLabel.isBezeled = false
+            titleLabel.isEditable = false
+            contentView.addSubview(titleLabel)
+            
+            // 5. 加上內容文字
+            let messageLabel = NSTextField(labelWithString: message)
+            messageLabel.frame = NSRect(x: 20, y: 15, width: 260, height: 20)
+            messageLabel.alignment = .center
+            messageLabel.font = NSFont.systemFont(ofSize: 13)
+            messageLabel.textColor = .secondaryLabelColor
+            messageLabel.backgroundColor = .clear
+            messageLabel.isBezeled = false
+            messageLabel.isEditable = false
+            contentView.addSubview(messageLabel)
+        }
+        
+        panel.makeKeyAndOrderFront(nil)
+        panel.center()
+        
+        // 6. 強制將視窗置於最上層
         NSApp.activate(ignoringOtherApps: true)
         
-        // 取得視窗實體
-        let window = alert.window
-        window.level = .floating // 確保漂浮於所有視窗之上
-        
-        // 顯示視窗（非模態，不會阻斷程式碼執行）
-        window.makeKeyAndOrderFront(nil)
-        window.center()
-        
-        // 2 秒後自動關閉視窗並結束 App
+        // 7. 2 秒後自動關閉並結束
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
-            window.close()
+            panel.close()
             NSApplication.shared.terminate(nil)
         }
     }
